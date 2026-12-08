@@ -66,6 +66,13 @@ const props = defineProps<{
 	disabled?: boolean;
 	/** Las opciones, en vez de la ranura. Una cadena es etiqueta y valor a la vez. */
 	options?: Array<SelectOption<T> | (T & string)>;
+	/**
+	 * La etiqueta del campo cuando la dibuja otro (un `FormGroup` con su `<label
+	 * for>`), para plegarla en el nombre accesible sin volver a dibujarla. Con
+	 * esto el botón dice «etiqueta: valor» igual que con `label` propio; sin esto,
+	 * un `<label for>` externo tapa el valor elegido en el nombre accesible.
+	 */
+	fieldLabel?: string;
 }>();
 
 const slots = useSlots();
@@ -152,13 +159,18 @@ const searchable = computed(() => normalized.value.length >= UMBRAL_DE_FILTRO);
  * lee etiqueta y valor. Por eso se compone «etiqueta: valor». Un `aria-label`
  * que trae quien lo usa gana, y sin etiqueta se devuelve vacío para que el botón
  * use su propio contenido (ver `SearchSelect`, `:aria-label="label || undefined"`).
+ *
+ * `fieldLabel` es la etiqueta cuando la dibuja otro (un `FormGroup`): compone
+ * igual pero no dibuja nada, así el valor no queda tapado por el `<label for>`
+ * externo. `label` propio tiene prioridad si están los dos.
  */
 const accessibleName = computed(() => {
 	const given = attrs['aria-label'] as string | undefined;
 	if (given) return given;
-	if (!props.label) return '';
+	const base = props.label ?? props.fieldLabel;
+	if (!base) return '';
 	const selected = normalized.value.find((option) => String(option.value) === String(model.value))?.label;
-	return selected ? `${props.label}: ${selected}` : props.label;
+	return selected ? `${base}: ${selected}` : base;
 });
 
 /** Lo que va al contenedor: `class` y `style`, que dan el tamaño y el lugar. */
