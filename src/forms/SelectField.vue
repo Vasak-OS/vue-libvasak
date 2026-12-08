@@ -143,8 +143,23 @@ const selectedIndex = computed(() =>
 const UMBRAL_DE_FILTRO = 8;
 const searchable = computed(() => normalized.value.length >= UMBRAL_DE_FILTRO);
 
-/** El nombre accesible: la etiqueta dibujada o el `aria-label` de quien lo usa. */
-const accessibleName = computed(() => (attrs['aria-label'] as string | undefined) ?? props.label ?? '');
+/**
+ * El nombre accesible del control.
+ *
+ * El `aria-label` del botón tapa su contenido (el valor elegido) en el nombre
+ * accesible: con sólo la etiqueta, un lector de pantalla anuncia «Idioma del
+ * sistema» sin decir qué quedó elegido, al revés que un `<select>` nativo, que
+ * lee etiqueta y valor. Por eso se compone «etiqueta: valor». Un `aria-label`
+ * que trae quien lo usa gana, y sin etiqueta se devuelve vacío para que el botón
+ * use su propio contenido (ver `SearchSelect`, `:aria-label="label || undefined"`).
+ */
+const accessibleName = computed(() => {
+	const given = attrs['aria-label'] as string | undefined;
+	if (given) return given;
+	if (!props.label) return '';
+	const selected = normalized.value.find((option) => String(option.value) === String(model.value))?.label;
+	return selected ? `${props.label}: ${selected}` : props.label;
+});
 
 /** Lo que va al contenedor: `class` y `style`, que dan el tamaño y el lugar. */
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
