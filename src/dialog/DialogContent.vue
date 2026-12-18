@@ -31,7 +31,7 @@
  * no dice dónde está parado nadie.
  */
 import { computed, nextTick, onUnmounted, ref, useAttrs, watch } from 'vue';
-import { useDialog } from './types';
+import { resolveDescribedBy, useDialog } from './types';
 
 /**
  * Los atributos de quien lo usa, puestos a mano sobre el panel.
@@ -103,10 +103,10 @@ const props = withDefaults(
 		 *
 		 * Un `DialogTitle` montado gana: si los dos están, nombra el título.
 		 *
-		 * `aria-describedby` tiene el mismo problema y **no** se resuelve con
-		 * otra propiedad: lo que corresponde es que `DialogDescription` se
-		 * registre solo, como ya hace el título. Hoy no lo hace, y nadie lo
-		 * pide todavía.
+		 * `aria-describedby` se resuelve igual que el título: `DialogDescription`
+		 * se registra solo y el contenido lo apunta (vue-libvasak#126). Quien
+		 * ya lo cableaba a mano sigue mandando —su `aria-describedby` cae por
+		 * `v-bind` y gana sobre el registrado, sin repetir el `id`—.
 		 */
 		ariaLabel?: string;
 	}>(),
@@ -115,8 +115,14 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const callerClass = computed(() => (attrs.class as string | undefined) ?? '');
+/**
+ * El `aria-describedby` que puso a mano quien lo usa, sacado del resto para
+ * resolverlo junto con el de `DialogDescription`: si cayera solo por `v-bind`
+ * podría quedar al lado del registrado, con dos referencias para lo mismo.
+ */
+const callerDescribedBy = computed(() => attrs['aria-describedby'] as string | null | undefined);
 const otherAttrs = computed(() => {
-	const { class: _class, ...rest } = attrs;
+	const { class: _class, 'aria-describedby': _describedBy, ...rest } = attrs;
 	return rest;
 });
 
@@ -154,6 +160,8 @@ const panelShape = computed(() => {
 
 const dialog = useDialog();
 const open = computed(() => dialog.open.value);
+/** El `id` del `aria-describedby`: el registrado, o el que puso quien lo usa. */
+const describedById = computed(() => resolveDescribedBy(dialog.descriptionId.value, callerDescribedBy.value));
 const scrim = ref<HTMLElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
 
@@ -299,6 +307,7 @@ onUnmounted(() => {
           aria-modal="true"
           :aria-labelledby="dialog.titleId.value ?? undefined"
           :aria-label="dialog.titleId.value ? undefined : ariaLabel"
+          :aria-describedby="describedById"
           v-bind="otherAttrs"
           :class="[callerClass, panelShape]">
           <slot />
