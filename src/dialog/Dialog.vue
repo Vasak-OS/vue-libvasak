@@ -8,21 +8,16 @@
  * No dibuja nada: quien lo usa controla el estado con `v-model:open`, que es lo
  * que deja abrirlo desde un botón, desde una ruta o desde lo que sea.
  */
-import { computed, provide, type Ref, ref } from 'vue';
-import { DIALOG_KEY } from './types';
+import { computed, provide, type Ref } from 'vue';
+import { createDialogRegistry, DIALOG_KEY } from './types';
 
 const props = withDefaults(defineProps<{ open?: boolean }>(), { open: false });
 const emit = defineEmits<{ 'update:open': [open: boolean] }>();
 
-const titleId = ref<string | null>(null);
-
 provide(DIALOG_KEY, {
 	open: computed(() => props.open) as Ref<boolean>,
 	close: () => emit('update:open', false),
-	titleId,
-	setTitle: (id: string | null) => {
-		titleId.value = id;
-	},
+	...createDialogRegistry(),
 });
 </script>
 

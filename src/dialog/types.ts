@@ -20,6 +20,9 @@ export interface DialogContext {
 	/** El `id` del título, si hay uno, para el `aria-labelledby` del diálogo. */
 	titleId: Ref<string | null>;
 	setTitle: (id: string | null) => void;
+	/** El `id` de la descripción, si hay una, para el `aria-describedby`. */
+	descriptionId: Ref<string | null>;
+	setDescription: (id: string | null) => void;
 }
 
 export const DIALOG_KEY: InjectionKey<DialogContext> = Symbol('diálogo de vasak');
@@ -43,7 +46,55 @@ export function useDialog(): DialogContext {
 		},
 		titleId: ref(null),
 		setTitle: () => {},
+		descriptionId: ref(null),
+		setDescription: () => {},
 	};
+}
+
+/**
+ * El estado que comparte la raíz con sus piezas: qué título y qué descripción
+ * están montados.
+ *
+ * Vive acá y no suelto en `Dialog.vue` para poder probar el registro y la baja
+ * sin montar ningún componente —los `.vue` quedan fuera de la cobertura—, y
+ * para que el título y la descripción se registren igual, que es justo lo que
+ * pedía el diálogo: que la descripción se auto-registre «como ya hace el
+ * título».
+ */
+export function createDialogRegistry(): Pick<
+	DialogContext,
+	'titleId' | 'setTitle' | 'descriptionId' | 'setDescription'
+> {
+	const titleId = ref<string | null>(null);
+	const descriptionId = ref<string | null>(null);
+	return {
+		titleId,
+		setTitle: (id: string | null) => {
+			titleId.value = id;
+		},
+		descriptionId,
+		setDescription: (id: string | null) => {
+			descriptionId.value = id;
+		},
+	};
+}
+
+/**
+ * El `id` que el diálogo pone en su `aria-describedby`, resuelto a partir de lo
+ * que hay: la descripción montada o la referencia que puso a mano quien lo usa.
+ *
+ * Gana la que escribió quien lo usa: si cableó un `aria-describedby` explícito,
+ * ésa es la que quiere, y la del `DialogDescription` no se suma —dos ids
+ * repetidos o uno colgando es peor que uno solo—. Sin ninguna de las dos no se
+ * emite el atributo: un `aria-describedby` que apunta a un nodo inexistente
+ * deja al lector de pantalla callado y nadie se entera.
+ */
+export function resolveDescribedBy(
+	descriptionId: string | null,
+	manual: string | null | undefined
+): string | undefined {
+	if (manual) return manual;
+	return descriptionId ?? undefined;
 }
 
 /**
@@ -54,4 +105,14 @@ let counter = 0;
 export function nextTitleId(): string {
 	counter += 1;
 	return `vsk-dialog-title-${counter}`;
+}
+
+/**
+ * Lo mismo para la descripción: un `id` único por `DialogDescription` montado,
+ * para que el `aria-describedby` de un diálogo no termine apuntando al de otro.
+ */
+let descriptionCounter = 0;
+export function nextDescriptionId(): string {
+	descriptionCounter += 1;
+	return `vsk-dialog-description-${descriptionCounter}`;
 }

@@ -39,7 +39,13 @@ const vistas = new Set<{ unmount: () => void }>();
  * él la prueba no podría distinguir «volvió» de «se quedó en el `body`».
  */
 function armar(
-	opciones: { titulo?: boolean; clase?: string; desdeAbierto?: boolean; extra?: Record<string, unknown> } = {}
+	opciones: {
+		titulo?: boolean;
+		descripcion?: boolean;
+		clase?: string;
+		desdeAbierto?: boolean;
+		extra?: Record<string, unknown>;
+	} = {}
 ) {
 	const abierto = ref(opciones.desdeAbierto === true);
 	/** Cuántas veces se pidió cambiar `open`. Delata que una tecla se atienda dos veces. */
@@ -61,7 +67,9 @@ function armar(
 						() =>
 							h(DialogContent, { class: opciones.clase, ...opciones.extra }, () => [
 								opciones.titulo === false ? null : h(DialogTitle, () => 'Borrar el archivo'),
-								h(DialogDescription, () => 'Esto no se puede deshacer'),
+								opciones.descripcion === false
+									? null
+									: h(DialogDescription, () => 'Esto no se puede deshacer'),
 								h(DialogFooter, () => [
 									h('button', { class: 'cancelar' }, 'Cancelar'),
 									h('button', { class: 'borrar' }, 'Borrar'),
@@ -271,6 +279,29 @@ describe('lo que un lector de pantalla oye', () => {
 		await abrir(vista);
 
 		expect(elPanel()?.hasAttribute('aria-labelledby')).toBe(false);
+	});
+
+	test('la descripción describe al diálogo sin que nadie la cablee', async () => {
+		const { vista } = armar();
+		await abrir(vista);
+
+		const id = elPanel()?.getAttribute('aria-describedby');
+		expect(id).toBeTruthy();
+		expect(document.getElementById(id as string)?.textContent).toBe('Esto no se puede deshacer');
+	});
+
+	test('y sin descripción no se inventa una referencia colgada', async () => {
+		const { vista } = armar({ descripcion: false });
+		await abrir(vista);
+
+		expect(elPanel()?.hasAttribute('aria-describedby')).toBe(false);
+	});
+
+	test('un aria-describedby escrito a mano sigue valiendo, una sola vez', async () => {
+		const { vista } = armar({ extra: { 'aria-describedby': 'ayuda-externa' } });
+		await abrir(vista);
+
+		expect(elPanel()?.getAttribute('aria-describedby')).toBe('ayuda-externa');
 	});
 
 	test('la descripción usa un token que existe', async () => {
