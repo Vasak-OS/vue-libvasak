@@ -1,6 +1,6 @@
 {
 	"name": "@vasakgroup/vue-libvasak",
-	"version": "2.25.0",
+	"version": "2.26.0",
 	"description": "Vue componenets for VSK Applications",
 	"main": "./dist/vue-libvasak.umd.js",
 	"module": "./dist/vue-libvasak.es.js",
@@ -57,7 +57,7 @@
 		"@happy-dom/global-registrator": "^21.0.4",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tauri-apps/api": "^2.13.0",
-		"@types/bun": "^1.4.5",
+		"@types/bun": "^1.5.0",
 		"@vasakgroup/plugin-config-manager": "^2.13.1",
 		"@vasakgroup/plugin-vicons": "^2.2.3",
 		"@vasakgroup/tauri-plugin-i18n": "^2.3.2",
@@ -66,10 +66,10 @@
 		"happy-dom": "^21.0.4",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^5.9.3",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vue": "^3.5.48",
-		"vue-router": "^5.7.6",
-		"vue-tsc": "^3.4.3"
+		"vue-router": "^5.7.7",
+		"vue-tsc": "^3.4.4"
 	},
 	"scripts": {
 		"build": "bun run typecheck && bunx --bun vite build && bun run tipos",
