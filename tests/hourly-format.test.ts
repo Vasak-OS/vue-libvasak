@@ -178,10 +178,15 @@ describe('offsetSecondsToTimeZone', () => {
 });
 
 describe('isTwelveHour', () => {
-	test('el idioma decide: es-ES en 24 horas, en-US en 12 (es-AR, según CLDR, es de 12)', () => {
-		expect(isTwelveHour('es-ES')).toBe(false);
-		expect(isTwelveHour('es-AR')).toBe(true);
+	test('en-US siempre es de 12 horas', () => {
 		expect(isTwelveHour('en-US')).toBe(true);
+	});
+
+	test('sin hour12 manda el ciclo que dice Intl para el idioma, sea cual sea el ICU', () => {
+		for (const locale of ['en-US', 'en-GB', 'de-DE', 'es-ES', 'fr-FR']) {
+			const cycle = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
+			expect(isTwelveHour(locale)).toBe(cycle === 'h11' || cycle === 'h12');
+		}
 	});
 
 	test('hour12 forzado gana sobre el idioma', () => {
