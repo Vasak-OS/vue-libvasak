@@ -24,10 +24,21 @@
  *
  * Cada hora es un elemento de lista con su nombre entero («22:00, Despejado,
  * 5°»), para que un lector de pantalla no lea tres datos sueltos.
+ *
+ * # La zona del lugar
+ *
+ * La etiqueta de cada hora se formatea en la zona horaria del lugar del
+ * pronóstico cuando se pasa `time-zone` o `utc-offset-seconds`
+ * (vue-libvasak#128, follow-up de vasak-desktop#357): así muestra la hora del
+ * lugar sin importar la zona de la máquina ni su salto de horario de verano.
+ * Sin zona del lugar, se formatea en la de la máquina, como antes. El formateo
+ * vive en `./hourly-format`, aparte para poder probarlo (los `.vue` quedan
+ * fuera de la cobertura).
  */
 import { computed } from 'vue';
 import ThemeIcon from '../icons/ThemeIcon.vue';
 import { useLabels } from '../shared/labels';
+import { formatForecastHour, hourFormatter } from './hourly-format';
 
 export interface ForecastHour {
 	time: Date | string;
@@ -50,8 +61,25 @@ const props = withDefaults(
 		hour12?: boolean;
 		/** El nombre de la lista. */
 		label?: string;
+		/**
+		 * La zona del lugar del pronóstico (IANA «America/New_York» o desfase
+		 * «+09:00») para formatear la hora. Sin esto, la de la máquina. Con ella,
+		 * `time` tiene que ser un instante absoluto (un `Date` o un texto con
+		 * desfase o `Z`), no un texto de pared sin zona.
+		 */
+		timeZone?: string;
+		/** El desfase UTC del lugar en segundos (Open-Meteo `utc_offset_seconds`). Se usa si no hay `timeZone`. */
+		utcOffsetSeconds?: number;
 	}>(),
-	{ current: null, layout: 'arc', locale: undefined, hour12: undefined, label: undefined }
+	{
+		current: null,
+		layout: 'arc',
+		locale: undefined,
+		hour12: undefined,
+		label: undefined,
+		timeZone: undefined,
+		utcOffsetSeconds: undefined,
+	}
 );
 
 defineSlots<{
@@ -81,21 +109,16 @@ function arcPosition(index: number, count: number): Record<string, string> {
 	return { '--arc-x': `${x.toFixed(2)}%`, '--arc-y': `${y.toFixed(2)}%` };
 }
 
-function toDate(value: Date | string): Date | null {
-	const date = value instanceof Date ? value : new Date(value);
-	return Number.isNaN(date.getTime()) ? null : date;
-}
-
 const items = computed(() => {
-	// Con 24 horas, «22:00»; con 12, «10 p. m.»: «10:00 p. m.» no entra en la
-	// columna de 48 px y los minutos de una hora en punto no dicen nada.
-	const cycle = new Intl.DateTimeFormat(props.locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
-	const twelve = props.hour12 ?? (cycle === 'h11' || cycle === 'h12');
-	const time = new Intl.DateTimeFormat(props.locale, twelve ? { hour: 'numeric', hour12: true } : { hour: '2-digit', minute: '2-digit', hour12: false });
+	const time = hourFormatter({
+		locale: props.locale,
+		hour12: props.hour12,
+		timeZone: props.timeZone,
+		utcOffsetSeconds: props.utcOffsetSeconds,
+	});
 	const degrees = new Intl.NumberFormat(props.locale, { maximumFractionDigits: 0 });
 	return props.hours.map((hour, index) => {
-		const date = toDate(hour.time);
-		const clock = date ? time.format(date) : '';
+		const clock = formatForecastHour(hour.time, time);
 		const temperature = `${degrees.format(hour.temperature)}°`;
 		return {
 			key: `${index}-${clock}`,
